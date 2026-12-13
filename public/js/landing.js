@@ -1,7 +1,8 @@
 // Landing da VOGA: abertura vermelha, imperador que perde a armadura no scroll,
-// elenco que vira monstrinho no hover, minimapa por idioma e mini-filme de curiosidades.
+// elenco que vai do croqui ao look no hover, minimapa por idioma, mini-filme de curiosidades
+// e folhas de bordo caindo (coleção primavera).
 import { h, s, $ } from "./dom.js";
-import { drawKing, drawCast, ARMOR, CAST } from "./monsters.js";
+import { drawEmperor, drawCast, leafSvg, ARMOR, CAST } from "./figures.js";
 
 const LANGS = {
   en: { name: "Inglês", native: "English", voice: "en-US", speakers: "≈ 1,5 bilhão de falantes" },
@@ -109,12 +110,12 @@ export function landingView({ planCards }) {
   const onLang = [];
 
   // ---------- 1. Abertura + armadura ----------
-  const king = drawKing();
+  const king = drawEmperor();
   const pieces = ARMOR.map(([name, dx, dy, rot, a, b]) => ({ el: king.querySelector(`[data-pc="${name}"]`), dx, dy, rot, a, b }));
   const captions = [
-    ["A gramática é a armadura.", "Bonita, dura e ninguém fala assim na rua."],
-    ["Por baixo dela, todo idioma é gosma.", "Gíria, sotaque, erro, risada."],
-    ["É essa gosma que a VOGA te ensina.", "Converse com um monstrinho IA que corrige sua fala."],
+    ["A gramática é a armadura.", "Impecável, rígida e ninguém fala assim na rua."],
+    ["Por baixo dela, a língua viva.", "Gíria, sotaque, ritmo, intenção."],
+    ["É essa língua que a VOGA te ensina.", "Converse com uma IA que corrige sua fala, no seu tom."],
   ].map(([t, d], i) => h("div", { class: `cap cap${i}` }, h("b", {}, t), h("span", {}, d)));
   const meter = h("b", {}, "100%");
   const armor = h("section", { class: "armor", "aria-label": "Apresentação" },
@@ -125,12 +126,12 @@ export function landingView({ planCards }) {
         h("a", { href: "#/", class: "logo", onclick: jump("#topo"), "aria-label": "VOGA, topo" }, "VOGA"),
         h("a", { href: "#/", onclick: jump("#planos-l") }, "Planos"),
         h("a", { href: "#/entrar" }, "Entrar")),
-      h("p", { class: "hanzi", lang: "zh" }, "黏液皇帝"),
+      h("p", { class: "hanzi", lang: "zh" }, "春 之 帝"),
       h("h1", { class: "mega", "aria-label": "VOGA" },
         h("span", { class: "half l", "aria-hidden": "true" }, "VO"), h("span", { class: "half r", "aria-hidden": "true" }, "GA")),
       h("div", { class: "hero-king" }, king),
-      h("div", { class: "rail left", "aria-hidden": "true" }, h("span", {}, "01 / 05"), h("span", {}, "Imperador Wú"), h("span", {}, "Idiomas como se fala")),
-      h("div", { class: "rail right", "aria-hidden": "true" }, h("span", {}, "VOGA®"), h("span", {}, "armadura ", meter), h("span", {}, "Dinastia da gosma")),
+      h("div", { class: "rail left", "aria-hidden": "true" }, h("span", {}, "01 / 05"), h("span", {}, "O Imperador da Primavera"), h("span", {}, "Idiomas como se fala")),
+      h("div", { class: "rail right", "aria-hidden": "true" }, h("span", {}, "VOGA®"), h("span", {}, "armadura ", meter), h("span", {}, "Coleção Primavera")),
       h("div", { class: "caps" }, captions),
       h("div", { class: "cue" }, h("span", {}, "role para abrir a armadura"), h("i", {})),
       h("a", { href: "#/criar", class: "l-cta" }, "Começar grátis")));
@@ -138,18 +139,18 @@ export function landingView({ planCards }) {
   // ---------- 2. Faixa de gírias ----------
   const slang = ["no cap", "¿qué onda?", "c'est ouf", "boh", "läuft bei dir", "it's giving", "vale", "magari", "Alter!", "I'm down", "chido", "ça marche", "dai!", "kein Ding"];
   const ticker = h("div", { class: "l-ticker", "aria-hidden": "true" },
-    h("div", { class: "track" }, [...slang, ...slang].map((t) => h("span", {}, t, h("i", {}, "●")))));
+    h("div", { class: "track" }, [...slang, ...slang].map((t) => h("span", {}, t, h("i", {}, "✶")))));
 
   // ---------- 3. Elenco ----------
   const cast = h("section", { class: "l-cast", id: "elenco" },
     h("p", { class: "eyebrow" }, "02 / 05 — o elenco"),
-    h("h2", {}, "Todo mundo começa ", h("em", {}, "certinho."), h("br"), "Passa o mouse."),
+    h("h2", {}, "Todo look começa ", h("em", {}, "no croqui."), h("br"), "Passe o mouse."),
     h("div", { class: "cast-row" }, CAST.map((c) => {
-      const card = h("button", { type: "button", class: `ccard ${c.id}`, "aria-pressed": "false", "aria-label": `${c.name}: transformar em monstrinho` },
+      const card = h("button", { type: "button", class: `ccard ${c.id}`, "aria-pressed": "false", "aria-label": `${c.name}: ver o look final` },
         h("span", { class: "splash", "aria-hidden": "true" }),
         drawCast(c.id, c.name),
-        h("span", { class: "bubble", lang: c.lang }, c.says, h("small", {}, c.tr)),
-        h("span", { class: "cname" }, h("b", {}, c.name), h("span", { class: "who-basic" }, c.basic), h("span", { class: "who-beast" }, c.monster)));
+        h("span", { class: "quote", lang: c.lang }, c.says, h("small", {}, c.tr)),
+        h("span", { class: "cname" }, h("b", {}, c.name), h("span", { class: "who-basic" }, c.basic), h("span", { class: "who-beast" }, c.look)));
       const on = (v) => {
         card.classList.toggle("on", v);
         card.setAttribute("aria-pressed", String(v));
@@ -229,7 +230,7 @@ export function landingView({ planCards }) {
   // ---------- 5. Mini-filme de curiosidades ----------
   const bars = h("div", { class: "f-bars" });
   const scene = h("div", { class: "f-scene", "aria-live": "polite" });
-  const narrator = h("div", { class: "f-narrator", "aria-hidden": "true" }, drawKing({ armored: false, label: "" }));
+  const narrator = h("div", { class: "f-narrator", "aria-hidden": "true" }, leafSvg("#f3e6d3"));
   const playBtn = h("button", { type: "button", class: "f-btn play" }, "pausar");
   const film = h("section", { class: "l-film", id: "filme" },
     h("p", { class: "eyebrow" }, "04 / 05 — sessão curiosidades"),
@@ -268,7 +269,7 @@ export function landingView({ planCards }) {
   const feats = h("section", { class: "l-feats" },
     h("p", { class: "eyebrow" }, "05 / 05 — o que tem dentro"),
     h("div", { class: "feat-grid" }, [
-      ["Conversa com IA", "Seu monstrinho conversa no idioma, corrige cada frase e explica em português."],
+      ["Conversa com IA", "Sua IA conversa no idioma, corrige cada frase e explica em português, com a voz que você escolher."],
       ["Gírias & fala real", "O que a galera fala na rua, por região, com aviso nas pesadas."],
       ["Memorização", "Repetição espaçada: cada frase volta na hora certa de você esquecer."],
       ["Listening", "Ditado com velocidade ajustável e frases do jeito que nativo fala."],
@@ -277,18 +278,44 @@ export function landingView({ planCards }) {
     ].map(([t2, d], i) => h("article", { class: "feat" }, h("span", {}, String(i + 1).padStart(2, "0")), h("h3", {}, t2), h("p", {}, d)))));
   const plans = h("section", { class: "plans-l l-plans", id: "planos-l" }, h("h2", {}, "Planos"), planCards(null));
   const outro = h("section", { class: "l-outro" },
-    h("div", { class: "outro-king" }, drawKing({ armored: false, label: "Imperador Wú sem armadura" })),
+    h("div", { class: "outro-king" }, drawEmperor({ armored: false, label: "O Imperador da Primavera, sem armadura" })),
     h("h2", {}, "Tira a armadura.", h("br"), "Fala do seu jeito."),
     h("a", { href: "#/criar", class: "l-cta big" }, "Criar conta grátis"),
     h("a", { href: "#/entrar", class: "l-link" }, "Já tenho conta"));
   const foot = h("footer", { class: "l-foot" }, h("span", { class: "logo" }, "VOGA"), h("span", {}, "Idiomas como se fala. © ", String(new Date().getFullYear())));
 
-  // ---------- Cursor de gosma ----------
-  const goo = h("div", { class: "goo", "aria-hidden": "true" });
+  // ---------- Cursor e folhas de bordo caindo ----------
+  const goo = h("div", { class: "cursor", "aria-hidden": "true" }, h("i"));
+  const LEAF_COLORS = ["#f3e6d3", "#f6c7c0", "#7d0b17", "#f3e6d3", "#141414", "#ffb3a7"];
+  const petals = h("div", { class: "petals", "aria-hidden": "true" }, Array.from({ length: reduceMotion() ? 0 : 16 }, (_, i) => {
+    const el = h("span", { class: "petal" }, h("span", { class: "sway" }, leafSvg(LEAF_COLORS[i % LEAF_COLORS.length])));
+    el.style.setProperty("--x", `${(i * 61) % 100}vw`);
+    el.style.setProperty("--d", `${11 + ((i * 7) % 9)}s`);
+    el.style.setProperty("--dl", `${-((i * 13) % 17)}s`);
+    el.style.setProperty("--s", `${14 + ((i * 11) % 22)}px`);
+    return el;
+  }));
+  const stageEl = () => armor.querySelector(".stage");
+  let burstDone = false;
+  function burst() {
+    if (reduceMotion()) return;
+    const box = h("div", { class: "burst", "aria-hidden": "true" });
+    for (let i = 0; i < 22; i++) {
+      const a = (i / 22) * Math.PI * 2 + Math.random() * 0.4, d = 30 + Math.random() * 40;
+      const el = h("span", {}, leafSvg(LEAF_COLORS[i % LEAF_COLORS.length]));
+      el.style.setProperty("--tx", `${(Math.cos(a) * d).toFixed(1)}vw`);
+      el.style.setProperty("--ty", `${(Math.sin(a) * d * 0.8).toFixed(1)}vh`);
+      el.style.setProperty("--r", `${Math.round(Math.random() * 720 - 360)}deg`);
+      el.style.setProperty("--s", `${18 + Math.round(Math.random() * 26)}px`);
+      box.append(el);
+    }
+    stageEl().append(box);
+    setTimeout(() => box.remove(), 2200);
+  }
   const intro = h("div", { class: "intro", "aria-hidden": "true" }, h("i", { class: "drop" }));
 
   const root = h("div", { class: `landing2 ${reduceMotion() ? "still" : ""}`, id: "topo" },
-    intro, armor, ticker, cast, mapSec, film, feats, plans, outro, foot, goo);
+    intro, petals, armor, ticker, cast, mapSec, film, feats, plans, outro, foot, goo);
 
   function setLang(code) {
     lang = code;
@@ -297,8 +324,8 @@ export function landingView({ planCards }) {
   }
 
   // ---------- Loop de animação ----------
-  let mx = innerWidth / 2, my = innerHeight / 2, gx = mx, gy = my, mouseMoved = false;
-  window.addEventListener("pointermove", (e) => { mx = e.clientX; my = e.clientY; mouseMoved = true; }, sig);
+  let mx = innerWidth / 2, my = innerHeight / 2, gx = mx, gy = my;
+  window.addEventListener("pointermove", (e) => { mx = e.clientX; my = e.clientY; goo.classList.toggle("hot", !!e.target.closest?.("a, button")); }, sig);
   const finePointer = matchMedia("(pointer: fine)").matches;
   if (!finePointer) goo.remove();
 
@@ -317,27 +344,15 @@ export function landingView({ planCards }) {
     }
     armor.style.setProperty("--p", p.toFixed(3));
     king.classList.toggle("free", p > 0.93);
+    if (p > 0.9 && !burstDone) { burstDone = true; burst(); }
+    if (p < 0.5) burstDone = false;
     meter.textContent = `${Math.round((1 - clamp((p - 0.04) / 0.88)) * 100)}%`;
     captions.forEach((c, i) => c.classList.toggle("on", p >= [0.0, 0.38, 0.78][i] && p < [0.38, 0.78, 1.01][i]));
     armor.classList.toggle("scrolled", p > 0.02);
-    // olhos seguem o mouse
-    if (mouseMoved) {
-      mouseMoved = false;
-      for (const e of root.querySelectorAll(".eye")) {
-        const w = e.querySelector(".eye-white"), pu = e.querySelector(".pupil");
-        const b = w.getBoundingClientRect();
-        if (!b.width || b.bottom < 0 || b.top > innerHeight) continue;
-        const dx = mx - (b.left + b.width / 2), dy = my - (b.top + b.height / 2);
-        const d = Math.hypot(dx, dy) || 1, r = +w.getAttribute("r") * 0.38, m = Math.min(1, d / 260);
-        pu.style.transform = `translate(${((dx / d) * r * m).toFixed(1)}px, ${((dy / d) * r * m).toFixed(1)}px)`;
-      }
-    }
-    // cursor de gosma
+    // cursor anel
     if (goo.isConnected) {
-      const vx = mx - gx, vy = my - gy;
-      gx += vx * 0.18; gy += vy * 0.18;
-      const sp = Math.min(Math.hypot(vx, vy) / 60, 0.9), ang = Math.atan2(vy, vx);
-      goo.style.transform = `translate(${gx.toFixed(1)}px, ${gy.toFixed(1)}px) rotate(${ang.toFixed(3)}rad) scale(${(1 + sp).toFixed(3)}, ${(1 - sp * 0.45).toFixed(3)})`;
+      gx += (mx - gx) * 0.2; gy += (my - gy) * 0.2;
+      goo.style.transform = `translate(${gx.toFixed(1)}px, ${gy.toFixed(1)}px)`;
     }
     // filme
     const dt = last ? now - last : 0;

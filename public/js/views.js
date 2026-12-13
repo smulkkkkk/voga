@@ -2,7 +2,7 @@
 import { h, $, clear, toast, icon, put } from "./dom.js";
 import { get, post, patch, del } from "./api.js";
 import { drawMascot } from "./mascots.js";
-import { speak, stopSpeaking, listen, canRecognize, canRecord, startRecording, compare, canSpeak, hasVoiceFor } from "./speech.js";
+import { speak, stopSpeaking, listen, canRecognize, canRecord, startRecording, compare, canSpeak, hasVoiceFor, listVoices, getVoicePref, setVoicePref, onVoicesChanged } from "./speech.js";
 import { state, mascotOf, langInfo, planOf, loadContent, setUser, refreshUser, navigate, handleError } from "./app.js";
 
 let xpTimer;
@@ -24,6 +24,44 @@ function say(text, { rate = 1, mascotEl = null } = {}) {
     onstart: () => mascotEl?.classList.add("talking"),
     onend: () => mascotEl?.classList.remove("talking"),
   });
+}
+
+// Painel "Voz da IA": escolher voz, velocidade e tom (salvo neste navegador, por idioma).
+export function voicePanel({ compact = false } = {}) {
+  const lang = voiceOf();
+  const L = langInfo();
+  const pref = getVoicePref(lang);
+  const select = h("select", { "aria-label": "Voz", onchange: () => setVoicePref(lang, { name: select.value }) });
+  const fill = () => {
+    const list = listVoices(lang);
+    select.replaceChildren(
+      h("option", { value: "" }, list.length ? "Automática" : "Nenhuma voz instalada para este idioma"),
+      ...list.map((v) => h("option", { value: v.name, selected: v.name === getVoicePref(lang).name }, `${v.name.replace(/^Microsoft |^Google /, "")} · ${v.lang}${v.localService ? "" : " · online"}`)));
+  };
+  fill();
+  const off = onVoicesChanged(fill);
+  const obs = new MutationObserver(() => { if (!select.isConnected) { off(); obs.disconnect(); } });
+  queueMicrotask(() => obs.observe(document.body, { childList: true, subtree: true }));
+  const rateOut = h("output", {}, `${pref.rate.toFixed(2)}×`);
+  const pitchOut = h("output", {}, pref.pitch === null ? "do mascote" : pref.pitch.toFixed(2));
+  const rate = h("input", { type: "range", min: "0.6", max: "1.5", step: "0.05", value: String(pref.rate), "aria-label": "Velocidade",
+    oninput: (e) => { setVoicePref(lang, { rate: +e.target.value }); rateOut.textContent = `${(+e.target.value).toFixed(2)}×`; } });
+  const pitch = h("input", { type: "range", min: "0.5", max: "1.6", step: "0.05", value: String(pref.pitch ?? mascotOf().pitch ?? 1), "aria-label": "Tom",
+    oninput: (e) => { setVoicePref(lang, { pitch: +e.target.value }); pitchOut.textContent = (+e.target.value).toFixed(2); } });
+  const sample = { en: "Hey, nice to meet you. Ready to practice?", es: "¡Hola! Encantado. ¿Practicamos?", fr: "Salut, enchanté. On s'entraîne ?", it: "Ciao, piacere! Facciamo pratica?", de: "Hallo, freut mich. Wollen wir üben?" }[state.user.lang] || "Hello!";
+  return h("div", { class: `voice-panel ${compact ? "compact" : ""}` },
+    compact ? h("p", { class: "kicker" }, `Voz da IA · ${L.name}`) : h("p", { class: "muted small" }, `Escolha como a IA fala ${L.name.toLowerCase()}. Fica salvo neste navegador, separado por idioma.`),
+    h("label", {}, "Voz", select),
+    h("label", {}, h("span", {}, "Velocidade ", rateOut), rate),
+    h("label", {}, h("span", {}, "Tom ", pitchOut), pitch),
+    h("div", { class: "row" },
+      h("button", { type: "button", class: "btn small", onclick: () => say(sample) }, icon("speaker"), " Testar voz"),
+      h("button", { type: "button", class: "link", onclick: () => {
+        setVoicePref(lang, { name: "", rate: 1, pitch: null });
+        select.value = ""; rate.value = "1"; pitch.value = String(mascotOf().pitch ?? 1);
+        rateOut.textContent = "1.00×"; pitchOut.textContent = "do mascote";
+      } }, "restaurar")),
+    !compact ? h("p", { class: "muted small" }, "As vozes vêm do seu sistema e do navegador. No Windows, dá para instalar mais em Configurações › Hora e idioma › Fala.") : null);
 }
 
 function addCard(front, back) {
@@ -243,6 +281,7 @@ export async function chatView() {
       h("a", { href: "#/mascotes", class: "link" }, "trocar mascote"),
       h("hr"),
       auto,
+      h("details", { class: "voice-details" }, h("summary", {}, "Voz da IA"), voicePanel({ compact: true })),
       counter,
       !canRecognize() ? h("p", { class: "notice small" }, "Ditado por voz não é suportado neste navegador (o Firefox ainda não tem reconhecimento de fala). Digite normalmente — ou use Chrome/Edge para falar.") : null),
     h("section", { class: "chat-main" },
@@ -736,6 +775,7 @@ export async function accountView() {
   return h("div", { class: "account" },
     pageHead("Conta", u.email, null),
     h("section", { class: "panel" }, h("h2", {}, "Perfil"), profile),
+    h("section", { class: "panel" }, h("h2", {}, "Voz da IA"), voicePanel()),
     h("section", { class: "panel" }, h("h2", {}, "Idiomas"), h("p", { class: "muted small" }, `Seu plano permite ${planOf().languages} idioma(s).`), langs),
     h("section", { class: "panel" }, h("h2", {}, "Segurança"), h("h3", {}, "Senha"), pass, h("h3", {}, "Verificação em duas etapas"), twofaBox),
     h("section", { class: "panel" }, h("h2", {}, "Sessões ativas"), sessionList,

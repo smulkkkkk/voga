@@ -12,10 +12,34 @@ export const Recognition = window.SpeechRecognition || window.webkitSpeechRecogn
 export const canRecognize = () => Boolean(Recognition);
 export const canRecord = () => Boolean(navigator.mediaDevices?.getUserMedia && window.MediaRecorder);
 
+// Preferências de voz por idioma, guardadas só neste navegador.
+const PREF_KEY = "voga.voice";
+const readPrefs = () => { try { return JSON.parse(localStorage.getItem(PREF_KEY)) || {}; } catch { return {}; } };
+export function getVoicePref(bcp47) {
+  const p = readPrefs()[bcp47.split("-")[0]] || {};
+  return { name: typeof p.name === "string" ? p.name : "", rate: Number(p.rate) || 1, pitch: Number.isFinite(+p.pitch) && p.pitch !== null && p.pitch !== "" ? +p.pitch : null };
+}
+export function setVoicePref(bcp47, pref) {
+  const all = readPrefs();
+  all[bcp47.split("-")[0]] = { ...getVoicePref(bcp47), ...pref };
+  try { localStorage.setItem(PREF_KEY, JSON.stringify(all)); } catch {}
+}
+export function listVoices(bcp47) {
+  if (!voices.length) loadVoices();
+  const base = bcp47.split("-")[0];
+  return voices.filter((v) => v.lang?.toLowerCase().replace("_", "-").startsWith(base));
+}
+export function onVoicesChanged(fn) {
+  synth?.addEventListener?.("voiceschanged", fn);
+  return () => synth?.removeEventListener?.("voiceschanged", fn);
+}
+
 function pickVoice(bcp47) {
   if (!voices.length) loadVoices();
   const base = bcp47.split("-")[0];
-  return voices.find((v) => v.lang === bcp47) || voices.find((v) => v.lang?.toLowerCase().startsWith(base)) || null;
+  const chosen = getVoicePref(bcp47).name;
+  return (chosen && voices.find((v) => v.name === chosen && v.lang?.toLowerCase().startsWith(base)))
+    || voices.find((v) => v.lang === bcp47) || voices.find((v) => v.lang?.toLowerCase().startsWith(base)) || null;
 }
 
 export function hasVoiceFor(bcp47) {
@@ -30,8 +54,9 @@ export function speak(text, bcp47, { rate = 1, pitch = 1, onstart, onend } = {})
     u.lang = bcp47;
     const voice = pickVoice(bcp47);
     if (voice) u.voice = voice;
-    u.rate = rate;
-    u.pitch = pitch;
+    const pref = getVoicePref(bcp47);
+    u.rate = Math.min(2, Math.max(0.4, rate * pref.rate));
+    u.pitch = pref.pitch ?? pitch;
     u.onstart = () => onstart?.();
     const done = () => {
       onend?.();
