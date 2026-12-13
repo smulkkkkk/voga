@@ -4,6 +4,7 @@ import { get, post, patch, setCsrf, ApiError } from "./api.js";
 import { drawMascot } from "./mascots.js";
 import * as V from "./views.js";
 import { adminView } from "./admin.js";
+import { landingView, stopLanding } from "./landing.js";
 
 export const state = { catalog: null, user: null, content: {} };
 const app = $("#app");
@@ -64,8 +65,9 @@ async function render() {
   if (!state.user) {
     if (route === "entrar") return mount(authView("login"));
     if (route === "criar") return mount(authView("signup"));
-    return mount(landingView());
+    return mount(landingView({ planCards: V.planCards }));
   }
+  stopLanding();
   if (["", "entrar", "criar"].includes(route)) return navigate("#/hoje");
   const entry = NAV.find(([r]) => r === route);
   const view = route === "admin" && state.user.role === "admin" ? adminView : entry?.[3];
@@ -85,6 +87,7 @@ async function render() {
 }
 
 function mount(el) {
+  if (!el.classList.contains("landing2")) stopLanding();
   clear(app).append(el);
   window.scrollTo({ top: 0, behavior: "instant" });
 }
@@ -152,40 +155,7 @@ window.addEventListener("voga:logout", () => {
   }
 });
 
-// ---------- Landing ----------
-function landingView() {
-  const c = state.catalog;
-  const ticker = ["no cap", "¿qué onda?", "c'est ouf", "boh", "läuft bei dir", "it's giving", "vale", "kiffer", "magari", "Alter!", "I'm down", "chido", "ça marche", "dai!", "kein Ding"];
-  return h("div", { class: "landing" },
-    h("header", { class: "l-top" },
-      h("span", { class: "brand" }, "VOGA"),
-      h("nav", {}, h("a", { href: "#/", onclick: (e) => { e.preventDefault(); $("#planos-l").scrollIntoView({ behavior: "smooth" }); } }, "Planos"), h("a", { href: "#/entrar", class: "btn ghost" }, "Entrar"), h("a", { href: "#/criar", class: "btn" }, "Começar grátis"))),
-    h("section", { class: "hero" },
-      h("div", { class: "hero-text" },
-        h("p", { class: "kicker" }, "Inglês · Español · Français · Italiano · Deutsch"),
-        h("h1", {}, "Fale como ", h("em", {}, "gente"), " de verdade."),
-        h("p", { class: "lede" }, "Esqueça a gramática de livro. Converse com um mascote IA que corrige sua fala, aprenda as gírias que ninguém ensina e treine o ouvido com o jeito real que os nativos falam."),
-        h("div", { class: "cta" }, h("a", { href: "#/criar", class: "btn big" }, "Criar conta grátis"), h("a", { href: "#/entrar", class: "btn ghost big" }, "Já tenho conta"))),
-      h("div", { class: "hero-cast", "aria-label": "Alguns mascotes" },
-        c.mascots.slice(0, 9).map((m, i) => h("figure", { class: `cast c${i}` }, drawMascot(m.look, { size: 120, label: m.name }), h("figcaption", {}, m.name))))),
-    h("div", { class: "ticker", "aria-hidden": "true" }, h("div", { class: "ticker-track" }, [...ticker, ...ticker].map((t) => h("span", {}, t, h("i", {}, "✦"))))),
-    h("section", { class: "features" },
-      [
-        ["01", "Conversa com IA", "Seu mascote conversa no idioma, corrige cada frase e explica em português."],
-        ["02", "Gírias & fala real", "No cap, ¿qué onda?, c'est ouf: o que a galera fala nas ruas, por região."],
-        ["03", "Memorização", "Repetição espaçada: o app traz cada frase de volta na hora certa de você esquecer."],
-        ["04", "Listening & pronúncia", "Ditado com velocidade ajustável e treino de pronúncia com nota por palavra."],
-        ["05", "Vídeos recomendados", "Entrevistas de rua, séries e canais escolhidos por nível e tema."],
-        ["06", "Seguro de verdade", "Senhas com scrypt, 2FA, sessões protegidas, seus dados exportáveis e apagáveis."],
-      ].map(([n, t, d]) => h("article", { class: "feature" }, h("span", { class: "num" }, n), h("h3", {}, t), h("p", {}, d)))),
-    h("section", { class: "cast-all" },
-      h("h2", {}, "Escolha quem te ensina."),
-      h("p", { class: "lede" }, "Mulheres, homens, crianças, pessoas negras, indígena, asiática, muçulmana, não-binária, cadeirante, surda — e bichos. Todos liberados em todos os planos."),
-      h("div", { class: "cast-grid" }, c.mascots.map((m) => h("figure", { class: "cast-card" }, drawMascot(m.look, { size: 96, label: m.name }), h("figcaption", {}, h("b", {}, m.name), h("span", {}, m.who)))))),
-    h("section", { class: "plans-l", id: "planos-l" }, h("h2", {}, "Planos"), V.planCards(null)),
-    h("footer", { class: "foot" }, h("span", { class: "brand" }, "VOGA"), h("span", {}, "Idiomas como se fala. © ", String(new Date().getFullYear()))),
-  );
-}
+// ---------- Landing (ver landing.js) ----------
 
 // ---------- Login / cadastro ----------
 function authView(mode) {

@@ -32,9 +32,14 @@ before(async () => {
   }
   throw new Error("servidor não subiu");
 });
-after(() => {
-  proc?.kill();
-  fs.rmSync(DATA, { recursive: true, force: true });
+after(async () => {
+  if (proc && proc.exitCode === null) {
+    const exited = new Promise((r) => proc.once("exit", r));
+    proc.kill();
+    await exited;
+  }
+  // No Windows o arquivo do banco pode ficar preso por alguns ms depois do processo sair.
+  fs.rmSync(DATA, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
 });
 
 class Client {
